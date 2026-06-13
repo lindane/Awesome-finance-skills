@@ -127,6 +127,30 @@ class SentimentTools:
             logger.error(f"Failed to update sentiment for {news_id}: {e}")
             return False
 
+    def pending_sentiment_count(self, source: Optional[str] = None) -> int:
+        """
+        统计 daily_news 中尚未进行情绪分析的新闻数量。
+
+        Args:
+            source: 筛选特定新闻源，如 "wallstreetcn"。None 则统计所有来源。
+
+        Returns:
+            sentiment_score 为 NULL 的记录数。
+        """
+        try:
+            cursor = self.db.conn.cursor()
+            if source is not None:
+                cursor.execute(
+                    "SELECT COUNT(*) FROM daily_news WHERE sentiment_score IS NULL AND source = ?",
+                    (source,),
+                )
+            else:
+                cursor.execute("SELECT COUNT(*) FROM daily_news WHERE sentiment_score IS NULL")
+            return cursor.fetchone()[0]
+        except Exception as e:
+            logger.error(f"Failed to count pending sentiment rows: {e}")
+            return 0
+
     def analyze_sentiment_bert(self, texts: List[str]) -> List[Dict]:
         """
         使用 BERT 进行批量高速情绪分析。
