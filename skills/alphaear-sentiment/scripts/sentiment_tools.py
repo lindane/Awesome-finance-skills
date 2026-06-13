@@ -163,6 +163,33 @@ class SentimentTools:
             logger.error(f"BERT analysis failed: {e}")
             return [{"score": 0.0, "label": "error", "reason": str(e)}] * len(texts)
 
+    def pending_sentiment_count(self, source: Optional[str] = None) -> int:
+        """
+        统计 daily_news 中 sentiment_score 为 NULL 的行数，
+        便于 Agent 在调用 batch_update_news_sentiment 前了解待分析数量。
+
+        Args:
+            source: 可选，仅统计指定新闻源。
+
+        Returns:
+            待分析的新闻条数。
+        """
+        try:
+            cursor = self.db.conn.cursor()
+            if source is not None:
+                cursor.execute(
+                    "SELECT COUNT(*) FROM daily_news WHERE sentiment_score IS NULL AND source = ?",
+                    (source,),
+                )
+            else:
+                cursor.execute(
+                    "SELECT COUNT(*) FROM daily_news WHERE sentiment_score IS NULL"
+                )
+            return cursor.fetchone()[0]
+        except Exception as e:
+            logger.error(f"Failed to count pending sentiment news: {e}")
+            return 0
+
     def batch_update_news_sentiment(self, source: Optional[str] = None, limit: int = 50, use_bert: Optional[bool] = None):
         """
         批量更新数据库中新闻的情绪分数。
