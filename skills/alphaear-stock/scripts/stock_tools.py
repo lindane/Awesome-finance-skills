@@ -196,6 +196,12 @@ class StockTools:
             logger.info(f"✅ Cached {len(df_combined)} stocks to database.")
 
 
+    def cached_stock_count(self) -> int:
+        """返回本地缓存的股票数量。"""
+        cursor = self.db.conn.cursor()
+        cursor.execute("SELECT COUNT(*) FROM stock_list")
+        return cursor.fetchone()[0]
+
     def search_ticker(self, query: str, limit: int = 5) -> List[Dict]:
         """
         模糊搜索 A 股股票代码或名称，支持常见缩写。
