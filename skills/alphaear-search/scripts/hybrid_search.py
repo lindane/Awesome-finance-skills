@@ -151,6 +151,40 @@ class HybridSearcher:
             
         return results
 
+    def corpus_size(self) -> int:
+        """返回语料库文档数量"""
+        return len(self.data)
+
+    def search_bm25_only(self, query: str, top_n: int = 5) -> List[Dict[str, Any]]:
+        """
+        仅使用 BM25 执行文本检索，不加载向量模型
+
+        Args:
+            query: 搜索关键词
+            top_n: 返回结果数量
+
+        Returns:
+            与 search() 相同结构的文档列表
+        """
+        if not self._fitted or not query:
+            return []
+
+        import jieba
+        query_tokens = list(jieba.cut(query))
+
+        bm25_scores = self._bm25.get_scores(query_tokens)
+        bm25_rank = np.argsort(bm25_scores)[::-1].tolist()
+
+        results = [self.data[idx].copy() for idx in bm25_rank[:top_n]]
+        for i, res in enumerate(results):
+            try:
+                original_idx = bm25_rank[i]
+                res["_search_score"] = bm25_scores[original_idx]
+            except:
+                res["_search_score"] = 0
+
+        return results
+
 class InMemoryRAG(HybridSearcher):
     """专门用于 ReportAgent 跨章节检索的内存态 RAG"""
     
