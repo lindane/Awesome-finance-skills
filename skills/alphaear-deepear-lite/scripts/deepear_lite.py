@@ -62,6 +62,51 @@ class DeepEarLiteTools:
             logger.error(error_msg)
             return error_msg
 
+    def fetch_signal_records(self, limit: int = 10, min_confidence=None) -> list[dict]:
+        """
+        Fetch signals as structured records for programmatic use.
+
+        Args:
+            limit: Maximum number of records to return (default 10).
+            min_confidence: If set, drop signals whose confidence is below this value.
+
+        Returns:
+            A list of dicts, each containing at least title, sentiment_score,
+            confidence, and summary, sorted by confidence descending.
+        """
+        try:
+            logger.info(f"Fetching signal records from {self.LATEST_JSON_URL}")
+            headers = {
+                "User-Agent": "DeepEar-Skill-Agent/1.0 (Awesome-Finance-Skills)",
+                "Referer": "https://deepear.vercel.app/lite",
+            }
+            response = requests.get(self.LATEST_JSON_URL, headers=headers, timeout=10)
+            response.raise_for_status()
+            data = response.json()
+
+            signals = data.get("signals", [])
+
+            records: list[dict] = []
+            for signal in signals:
+                confidence = signal.get("confidence", 0)
+                if min_confidence is not None and confidence < min_confidence:
+                    continue
+                records.append(
+                    {
+                        "title": signal.get("title", ""),
+                        "sentiment_score": signal.get("sentiment_score", 0),
+                        "confidence": confidence,
+                        "summary": signal.get("summary", ""),
+                    }
+                )
+
+            records.sort(key=lambda r: r["confidence"], reverse=True)
+            return records[:limit]
+
+        except Exception as e:
+            logger.error(f"Error fetching signal records: {e}")
+            return []
+
 if __name__ == "__main__":
     tools = DeepEarLiteTools()
     print(tools.fetch_latest_signals())
