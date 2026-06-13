@@ -112,6 +112,13 @@ class NewsNowTools:
             logger.error(f"Unexpected error fetching hot news from {source_id}: {e}")
             return []
 
+    def clear_hot_news_cache(self) -> int:
+        """清空热点新闻缓存，返回被清除的缓存键数量。"""
+        count = len(self._cache)
+        self._cache.clear()
+        logger.info(f"🗑️ Cleared {count} hot news cache entries")
+        return count
+
     def fetch_news_content(self, url: str) -> Optional[str]:
         """
         使用 Jina Reader 抓取指定 URL 的网页正文内容。
