@@ -62,6 +62,45 @@ class DeepEarLiteTools:
             logger.error(error_msg)
             return error_msg
 
+    def fetch_signal_records(self, limit=10, min_confidence=None):
+        """
+        Fetch structured signal records from DeepEar Lite.
+        Returns a list of dicts sorted by confidence descending.
+        """
+        try:
+            logger.info(f"Fetching signal records from {self.LATEST_JSON_URL}")
+            headers = {
+                "User-Agent": "DeepEar-Skill-Agent/1.0 (Awesome-Finance-Skills)",
+                "Referer": "https://deepear.vercel.app/lite"
+            }
+            response = requests.get(self.LATEST_JSON_URL, headers=headers, timeout=10)
+            response.raise_for_status()
+            data = response.json()
+
+            signals = data.get("signals", [])
+
+            records = []
+            for signal in signals:
+                record = {
+                    "title": signal.get("title", ""),
+                    "sentiment_score": signal.get("sentiment_score", 0),
+                    "confidence": signal.get("confidence", 0),
+                    "summary": signal.get("summary", ""),
+                }
+                records.append(record)
+
+            if min_confidence is not None:
+                records = [r for r in records if r["confidence"] >= min_confidence]
+
+            records.sort(key=lambda r: r["confidence"], reverse=True)
+
+            return records[:limit]
+
+        except Exception as e:
+            error_msg = f"Error fetching signal records: {str(e)}"
+            logger.error(error_msg)
+            return []
+
 if __name__ == "__main__":
     tools = DeepEarLiteTools()
     print(tools.fetch_latest_signals())
