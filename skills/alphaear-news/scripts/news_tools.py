@@ -43,6 +43,13 @@ class NewsNowTools:
         # Simple in-memory cache: source_id -> {"time": timestamp, "data": []}
         self._cache = {}
 
+    def clear_hot_news_cache(self) -> int:
+        """清空全部热点缓存条目，返回被清除的缓存键数量。"""
+        count = len(self._cache)
+        self._cache.clear()
+        logger.info(f"🗑️ Cleared {count} hot news cache entries")
+        return count
+
     def fetch_hot_news(self, source_id: str, count: int = 15, fetch_content: bool = False) -> List[Dict]:
         """
         从指定新闻源获取热点新闻列表（支持5分钟缓存）。
